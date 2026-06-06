@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # 用法：
-#   bash setup_conda_env.sh            # 创建/使用默认环境 ctpg
+#   bash setup_conda_env.sh            # 创建/使用默认环境 mtrl-og
 #   bash setup_conda_env.sh my_env     # 创建/使用指定环境名
 #
 # 说明：
@@ -11,7 +11,7 @@ set -euo pipefail
 #   3. MuJoCo 2.1 请提前放到 ./mujoco210-linux-x86_64.tar.gz 或 ./mujoco210，
 #      本脚本会安装到 ~/.mujoco/mujoco210，满足 mujoco-py 的默认查找路径。
 
-ENV_NAME="${1:-ctpg}"
+ENV_NAME="${1:-mtrl-og}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 METAWORLD_DIR="${SCRIPT_DIR}/metaworld-env"
 MUJOCO_TAR="${SCRIPT_DIR}/mujoco210-linux-x86_64.tar.gz"

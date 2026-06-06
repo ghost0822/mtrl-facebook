@@ -162,7 +162,7 @@ class MaskCache:
 
     def _make_mask(self, task_info: TaskInfo):
         env_index = task_info.env_index
-        encoder_mask = self.task_index_to_mask[env_index.squeeze()]
+        encoder_mask = self.task_index_to_mask.to(env_index.device)[env_index.squeeze()]
         if len(encoder_mask.shape) == 1:
             encoder_mask = encoder_mask.unsqueeze(0)
         return encoder_mask.t().unsqueeze(2).to(env_index.device)
