@@ -4,6 +4,7 @@
 import json
 import os
 import time
+from datetime import datetime, timezone, timedelta
 from functools import singledispatch
 from typing import Dict, List
 
@@ -92,7 +93,8 @@ class MetersGroup(object):
         return data
 
     def _dump_to_file(self, data):
-        data["logbook_timestamp"] = time.strftime("%I:%M:%S%p %Z %b %d, %Y")
+        beijing_tz = timezone(timedelta(hours=8))
+        data["logbook_timestamp"] = datetime.now(beijing_tz).strftime("%Y-%m-%d__%H:%M:%S")
         with open(self._file_name, "a") as f:
             f.write(json.dumps(data, default=serialize_log) + "\n")
 

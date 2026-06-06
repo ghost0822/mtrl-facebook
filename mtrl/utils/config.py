@@ -1,9 +1,8 @@
 # Copyright (c) Facebook, Inc. and its affiliates. All Rights Reserved
 """Code to interface with the config."""
-import datetime
-import hashlib
 import os
 from copy import deepcopy
+from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, cast
 
 import hydra
@@ -136,7 +135,9 @@ def _process_setup_config(config: ConfigType) -> ConfigType:
     if setup_config.base_path is None:
         setup_config.base_path = hydra.utils.get_original_cwd()
     if not setup_config.debug.should_enable:
-        setup_config.id = f"{hashlib.sha224(setup_config.description.encode()).hexdigest()}_issue_{setup_config.git.issue_id}_seed_{setup_config.seed}"
+        beijing_tz = timezone(timedelta(hours=8))
+        timestamp = datetime.now(beijing_tz).strftime("%Y-%m-%d__%H-%M-%S")
+        setup_config.id = f"{config.env.name}/{config.agent.name}/{timestamp}__seed_{setup_config.seed}"
 
     current_commit_id = utils.get_current_commit_id()
     if not setup_config.git.commit_id:
@@ -154,7 +155,7 @@ def _process_setup_config(config: ConfigType) -> ConfigType:
         setup_config.git.has_uncommitted_changes = utils.has_uncommitted_changes()
 
     if not setup_config.date:
-        setup_config.date = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        setup_config.date = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d__%H:%M:%S")
 
     slurm_id = []
     env_var_names = ["SLURM_JOB_ID", "SLURM_STEP_ID"]
