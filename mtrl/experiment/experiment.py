@@ -52,6 +52,8 @@ class Experiment(checkpointable.Checkpointable):
             self.envs_to_exclude_during_training = set()
 
         self.action_space = self.env_metadata["action_space"]
+        if hasattr(self.action_space, "seed"):
+            self.action_space.seed(int(self.config.setup.seed))
         assert self.action_space.low.min() >= -1
         assert self.action_space.high.max() <= 1
 

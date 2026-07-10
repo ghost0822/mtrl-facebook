@@ -111,7 +111,12 @@ class Agent(grad_manipulation_agent.Agent):
             device=device,
         )
         self.agent._compute_gradient = self._compute_gradient
-        self._rng = np.random.default_rng()
+        rng_seed = (
+            int(agent_cfg.seed)
+            if "seed" in agent_cfg
+            else int(np.random.randint(0, np.iinfo(np.uint32).max))
+        )
+        self._rng = np.random.default_rng(rng_seed)
         if should_complete_init:
             self.complete_init(cfg_to_load_model=cfg_to_load_model)
 

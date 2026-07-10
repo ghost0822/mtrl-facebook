@@ -343,6 +343,7 @@ class Agent(AbstractAgent):
         )
 
         # Optimize the critic
+        torch.nn.utils.clip_grad_norm_(self.critic.parameters(), max_norm=10.0)
         self.critic_optimizer.step()
 
     def update_actor_and_alpha(
@@ -410,6 +411,7 @@ class Agent(AbstractAgent):
             component_names=component_names,
             **kwargs_to_compute_gradient,
         )
+        torch.nn.utils.clip_grad_norm_(self.actor.model.parameters(), max_norm=10.0)
         self.actor_optimizer.step()
 
         self.log_alpha_optimizer.zero_grad()

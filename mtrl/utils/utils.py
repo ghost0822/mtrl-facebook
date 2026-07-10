@@ -85,11 +85,15 @@ def set_seed(seed: int) -> None:
     Args:
         seed (int): seed to set.
     """
+    os.environ["PYTHONHASHSEED"] = str(seed)
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)  # type: ignore
-    # Module has no attribute "manual_seed_all"  [attr-defined]
-    os.environ["PYTHONHASHSEED"] = str(seed)
+    if torch.cuda.is_available():  # type: ignore[attr-defined]
+        torch.cuda.manual_seed_all(seed)  # type: ignore[attr-defined]
+    if hasattr(torch.backends, "cudnn"):
+        torch.backends.cudnn.benchmark = False  # type: ignore[attr-defined]
+        torch.backends.cudnn.deterministic = True  # type: ignore[attr-defined]
 
 
 def split_on_caps(input_str: str) -> List[str]:
