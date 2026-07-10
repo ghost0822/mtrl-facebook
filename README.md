@@ -1,10 +1,3 @@
-# CTPG
-
-本仓库是论文 Efficient Multi-Task Reinforcement Learning with Cross-Task Policy Guidance 的 PyTorch 实现，支持以下多任务强化学习基准：
-
-- MetaWorld Manipulation Benchmark
-- HalfCheetah Locomotion Benchmark
-
 代码基于 Facebook Research MTRL 开发：
 
 https://github.com/facebookresearch/mtrl
