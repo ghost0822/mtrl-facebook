@@ -90,40 +90,51 @@ class Experiment(multitask.Experiment):
             step (int): step for tracking the training of the agent.
             episode (int): episode for tracking the training of the agent.
         """
-        episode_step = 0
         for mode in self.eval_modes_to_env_ids:
             self.logger.log(f"{mode}/episode", episode, step)
 
-        episode_reward, mask, done, success = [
-            np.full(shape=vec_env.num_envs, fill_value=fill_value)
-            for fill_value in [0.0, 1.0, False, 0.0]
-        ]  # (num_envs, 1)
-        multitask_obs = vec_env.reset()  # (num_envs, 9, 84, 84)
         agent = self.agent
-        offset = self.config.experiment.num_eval_episodes
+        num_eval_episodes = self.config.experiment.num_eval_episodes
+        eval_episode_reward, eval_success = [
+            np.full(shape=vec_env.num_envs, fill_value=fill_value)
+            for fill_value in [0.0, 0.0]
+        ]
 
-        while episode_step < self.max_episode_steps:
-            with agent_utils.eval_mode(agent):
-                action = agent.select_action(
-                    multitask_obs=multitask_obs, modes=["eval"]
-                )
-            multitask_obs, reward, done, info = vec_env.step(action)
-            success += np.asarray([x["success"] for x in info])
-            mask = mask * (1 - done.astype(int))
-            episode_reward += reward * mask
-            episode_step += 1
-        start_index = 0
-        success = (success > 0).astype("float")
+        for _ in range(num_eval_episodes):
+            episode_step = 0
+            episode_reward, mask, ep_done, success = [
+                np.full(shape=vec_env.num_envs, fill_value=fill_value)
+                for fill_value in [0.0, 1.0, False, 0.0]
+            ]
+            multitask_obs = vec_env.reset()  # (num_envs, 9, 84, 84)
+
+            while episode_step < self.max_episode_steps and not ep_done.all():
+                with agent_utils.eval_mode(agent):
+                    action = agent.select_action(
+                        multitask_obs=multitask_obs, modes=["eval"]
+                    )
+                multitask_obs, reward, done, info = vec_env.step(action)
+                episode_reward += reward * mask
+                success += np.asarray([x["success"] for x in info]) * mask
+                ep_done = np.logical_or(done, ep_done)
+                mask = mask * (1 - ep_done.astype(int))
+                episode_step += 1
+
+            eval_episode_reward += episode_reward
+            eval_success += (success > 0).astype("float")
+
+        eval_episode_reward /= num_eval_episodes
+        eval_success /= num_eval_episodes
+
         for mode in self.eval_modes_to_env_ids:
-            num_envs = len(self.eval_modes_to_env_ids[mode])
             self.logger.log(
                 f"{mode}/episode_reward",
-                episode_reward[start_index : start_index + offset * num_envs].mean(),
+                eval_episode_reward.mean(),
                 step,
             )
             self.logger.log(
                 f"{mode}/success",
-                success[start_index : start_index + offset * num_envs].mean(),
+                eval_success.mean(),
                 step,
             )
             for _current_env_index, _current_env_id in enumerate(
@@ -131,27 +142,18 @@ class Experiment(multitask.Experiment):
             ):
                 self.logger.log(
                     f"{mode}/episode_reward_env_index_{_current_env_index}",
-                    episode_reward[
-                        start_index
-                        + _current_env_index * offset : start_index
-                        + (_current_env_index + 1) * offset
-                    ].mean(),
+                    eval_episode_reward[_current_env_id],
                     step,
                 )
                 self.logger.log(
                     f"{mode}/success_env_index_{_current_env_index}",
-                    success[
-                        start_index
-                        + _current_env_index * offset : start_index
-                        + (_current_env_index + 1) * offset
-                    ].mean(),
+                    eval_success[_current_env_id],
                     step,
                 )
                 self.logger.log(
                     f"{mode}/env_index_{_current_env_index}", _current_env_id, step
                 )
-            start_index += offset * num_envs
-        self.logger.dump(step)
+        self.logger.dump(step) # 每次评估结束后dump一次日志
 
     def collect_trajectory(self, vec_env: VecEnv, num_steps: int) -> None:
         multitask_obs = vec_env.reset()  # (num_envs, 9, 84, 84)

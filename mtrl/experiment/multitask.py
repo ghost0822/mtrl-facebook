@@ -173,7 +173,7 @@ class Experiment(experiment.Experiment):
 
                     self.logger.log("train/duration", time.time() - start_time, step)
                     start_time = time.time()
-                    self.logger.dump(step)
+                    self.logger.dump(step) # 每次回合结束dump一次日志（还有每次评估结束后dump一次日志）
 
                 # evaluate agent periodically
                 if step % exp_config.eval_freq == 0:
